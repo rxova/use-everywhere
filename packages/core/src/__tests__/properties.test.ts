@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { isBusWire } from "../bus.js";
 import type { BusWire } from "../bus.types.js";
@@ -20,13 +20,13 @@ import { MemoryHub } from "../transport/memory-hub.js";
 const RUNS = 200;
 
 describe("last-writer-wins convergence", () => {
-  it("is a total order: exactly one of a > b, b > a, or a === b", () => {
+  it("is a total order: exactly one of a > b, b > a, or a === b", async () => {
     const version = (): fc.Arbitrary<Version> =>
       fc.tuple(fc.integer({ min: 0, max: 6 }), fc.constantFrom("a", "b", "c")) as fc.Arbitrary<
         [number, string]
       >;
 
-    fc.assert(
+    await fc.assert(
       fc.property(version(), version(), (a, b) => {
         const same = a[0] === b[0] && a[1] === b[1];
         // Antisymmetry is what stops two clients each keeping their own value
@@ -38,13 +38,13 @@ describe("last-writer-wins convergence", () => {
     );
   });
 
-  it("is transitive, so no write can beat one that already beat it", () => {
+  it("is transitive, so no write can beat one that already beat it", async () => {
     const version = (): fc.Arbitrary<Version> =>
       fc.tuple(fc.integer({ min: 0, max: 4 }), fc.constantFrom("a", "b", "c")) as fc.Arbitrary<
         [number, string]
       >;
 
-    fc.assert(
+    await fc.assert(
       fc.property(version(), version(), version(), (a, b, c) => {
         if (newer(a, b) && newer(b, c)) expect(newer(a, c)).toBe(true);
       }),
@@ -54,7 +54,7 @@ describe("last-writer-wins convergence", () => {
 
   it("leaves every tab holding identical state, whatever order the writes land in", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 2, max: 5 }),
         fc.array(
           fc.record({
@@ -102,7 +102,7 @@ describe("last-writer-wins convergence", () => {
 describe("leader election safety", () => {
   it("never seats two leaders at once, under arbitrary join and leave orders", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(fc.constantFrom<"join" | "leave" | "wait">("join", "leave", "wait"), {
           minLength: 3,
           maxLength: 14,
@@ -150,42 +150,38 @@ describe("leader election safety", () => {
 describe("presence exactness", () => {
   it("after quiescence, the roster is exactly the other live clients", async () => {
     await fc.assert(
-      fc.asyncProperty(
-        fc.integer({ min: 1, max: 5 }),
-        fc.nat({ max: 3 }),
-        async (joins, leaves) => {
-          vi.useFakeTimers();
-          const hub = new MemoryHub();
-          const all = Array.from({ length: joins }, () =>
-            createPresence("prop-presence", { transport: () => hub.connect() }),
-          );
-          try {
-            await vi.advanceTimersByTimeAsync(3000);
-            const gone = all.slice(0, Math.min(leaves, all.length - 1));
-            for (const p of gone) p.close();
-            await vi.advanceTimersByTimeAsync(8000); // past the prune window
+      fc.property(fc.integer({ min: 1, max: 5 }), fc.nat({ max: 3 }), async (joins, leaves) => {
+        vi.useFakeTimers();
+        const hub = new MemoryHub();
+        const all = Array.from({ length: joins }, () =>
+          createPresence("prop-presence", { transport: () => hub.connect() }),
+        );
+        try {
+          await vi.advanceTimersByTimeAsync(3000);
+          const gone = all.slice(0, Math.min(leaves, all.length - 1));
+          for (const p of gone) p.close();
+          await vi.advanceTimersByTimeAsync(8000); // past the prune window
 
-            const remaining = all.slice(gone.length);
-            for (const p of remaining) {
-              const seen = new Set(p.getPeers().map((peer) => peer.id));
-              const expected = new Set(remaining.filter((o) => o !== p).map((o) => o.clientId));
-              // No ghosts of the departed, and nobody live missing.
-              expect([...seen].sort()).toEqual([...expected].sort());
-            }
-          } finally {
-            for (const p of all) p.close();
-            vi.useRealTimers();
+          const remaining = all.slice(gone.length);
+          for (const p of remaining) {
+            const seen = new Set(p.getPeers().map((peer) => peer.id));
+            const expected = new Set(remaining.filter((o) => o !== p).map((o) => o.clientId));
+            // No ghosts of the departed, and nobody live missing.
+            expect([...seen].sort()).toEqual([...expected].sort());
           }
-        },
-      ),
+        } finally {
+          for (const p of all) p.close();
+          vi.useRealTimers();
+        }
+      }),
       { numRuns: 30 },
     );
   });
 });
 
 describe("the bus survives hostile input", () => {
-  it("drops anything that is not a v1 wire without throwing", () => {
-    fc.assert(
+  it("drops anything that is not a v1 wire without throwing", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (junk) => {
         expect(() => isBusWire(junk)).not.toThrow();
         const accepted = isBusWire(junk);
@@ -200,7 +196,7 @@ describe("the bus survives hostile input", () => {
 
   it("never corrupts a store, whatever a peer puts on the wire", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(
           fc.record({
             scope: fc.constantFrom("state", "presence", "leader", "event", "nonsense"),
