@@ -3,7 +3,7 @@ name: CI
 # Every job but e2e is a reusable workflow from rxova/shared, called at @main.
 # What stays here is the graph: which jobs run, and when. The steps are the ones
 # `pnpm run verify` runs, and the pre-push hook runs that end to end, so a green
-# push is a green pipeline.
+# push is a green pipeline. `node-version` is the major `.nvmrc` pins.
 #
 # Release is gated on this workflow succeeding for the commit being released,
 # so a push to main that skipped CI would never publish.
@@ -29,6 +29,8 @@ jobs:
   commitlint:
     name: commit messages
     uses: rxova/shared/.github/workflows/commit-messages.yml@main
+    with:
+      node-version: "26"
 
   # The docs site is left out of the build: docs.yml builds it at the base path
   # rxova.dev mounts it on, and it needs a browser for the mermaid diagrams.
@@ -38,6 +40,7 @@ jobs:
     if: needs.commitlint.outputs.code-changed == 'true'
     uses: rxova/shared/.github/workflows/repo-checks.yml@main
     with:
+      node-version: "26"
       build-command: pnpm exec turbo run build size --filter='!@use-everywhere/docs'
       extra-command: pnpm run check:llms
       # `typecheck` reaches the docs site, and `astro check` depends on `astro
@@ -52,6 +55,9 @@ jobs:
     needs: [commitlint]
     if: needs.commitlint.outputs.code-changed == 'true'
     uses: rxova/shared/.github/workflows/unit-tests.yml@main
+    with:
+      node-versions: "[22, 24, 26]"
+      coverage-node-version: "26"
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
@@ -60,12 +66,16 @@ jobs:
     needs: [commitlint]
     if: needs.commitlint.outputs.code-changed == 'true'
     uses: rxova/shared/.github/workflows/supply-chain.yml@main
+    with:
+      node-version: "26"
 
   package:
     name: package contract
     needs: [commitlint]
     if: needs.commitlint.outputs.code-changed == 'true'
     uses: rxova/shared/.github/workflows/package-contract.yml@main
+    with:
+      node-version: "26"
 
   # The peer range is `react >=18`, and every other test runs against the 19 in
   # the lockfile. React 18's `useSyncExternalStore` is a different
@@ -76,6 +86,7 @@ jobs:
     if: needs.commitlint.outputs.code-changed == 'true'
     uses: rxova/shared/.github/workflows/react-minimum-version.yml@main
     with:
+      node-version: "26"
       react-version: 18.3.1
       filters: use-everywhere
       # The hooks' suite resolves @use-everywhere/core through its exports map,
@@ -101,6 +112,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: rxova/shared/actions/setup-pnpm@main
+        with:
+          node-version: "26"
       - uses: rxova/shared/actions/turbo-cache@main
         with:
           key: e2e-${{ matrix.browser }}
@@ -126,6 +139,7 @@ jobs:
     if: needs.commitlint.outputs.docs-only == 'true'
     uses: rxova/shared/.github/workflows/docs-checks.yml@main
     with:
+      node-version: "26"
       command: pnpm run format:check
 
   # Each changeset must name exactly one package
@@ -134,6 +148,8 @@ jobs:
     name: changeset present
     needs: [commitlint]
     uses: rxova/shared/.github/workflows/changeset-gate.yml@main
+    with:
+      node-version: "26"
 
   # The one context branch protection requires. `skipped` passes; `failure`
   # and `cancelled` do not.

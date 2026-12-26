@@ -40,7 +40,9 @@ hook APIs. One class per file; types live in sibling `*.types.ts` files.
 
 ### Requirements
 
-- Node.js `>= 22.13` (pnpm 11 requires it; see `.nvmrc` for the recommended version)
+- Node.js 26 or newer (`.nvmrc` pins the version). This is what the repo is developed on,
+  not what the packages need: their own floors are unchanged, and CI still runs the unit suite on
+  Node 22 and 24
 - pnpm (see `packageManager` in `package.json`)
 
 ### Install & common commands
@@ -84,7 +86,7 @@ Two hooks, deliberately split so the slow one runs least often:
 
 Coverage thresholds (95% statements/branches/functions/lines, enforced per file)
 are part of the test run — new code needs tests, and CI runs the same gates on
-Node 22 and 24.
+Node 22, 24 and 26.
 
 The e2e suite is not in `verify`: it drives a real browser and runs as its own CI
 job. Run it yourself with `pnpm e2e` when you touch anything cross-tab.
