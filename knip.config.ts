@@ -27,9 +27,6 @@ export default baseKnipConfig({
       // the entry modules are named here instead.
       entry: ["src/*-main.{ts,tsx}", "mfe/*.ts", "relay/*.ts"],
     },
-    "apps/showcase": {
-      entry: ["index.html"],
-    },
     "apps/docs": {
       // The playground is a standalone app embedded in a docs page by
       // `<iframe>`, so nothing in the Astro tree imports it.

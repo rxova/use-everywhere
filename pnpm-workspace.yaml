@@ -32,7 +32,19 @@ overrides:
   # armed — an incomplete fix for GHSA-p98j-92pf-mc4p, so the earlier floor
   # stopped covering it without this file changing. Same mermaid path, still only
   # the docs build, but `audit:check` gates on high and this is critical.
-  dompurify: ">=3.4.17"
+  #
+  # Raised to 3.5.2 for GHSA-hrxw-jjj6-2g2j (high, fixed in 3.5.0) and
+  # GHSA-qm7q-q8h9-jg8q (moderate, fixed in 3.4.18).
+  dompurify: ">=3.5.2"
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high) plus four moderates, fixed
+  # in domutils 4.1.0, and three moderates fixed in css-what 8.1.0. The only path
+  # is svgo in Astro's asset pipeline, optimising SVGs this repo authors. svgo
+  # 4.1.0 is the latest and still asks for css-select 6, whose domutils 3.x line
+  # has no patch, so the three move together: css-select 7 is the release built
+  # against domutils 4 and css-what 8. Drop once svgo depends on css-select 7.
+  css-select: ">=7.0.0 <8"
+  css-what: ">=8.1.0 <9"
+  domutils: ">=4.1.0 <5"
   # Four advisories against the same parser, all host confusion: a backslash
   # parsed as an authority introducer, a percent-encoded scheme that normalises
   # into a different one, a skipped IDN conversion, and two SSRF paths out of
@@ -155,12 +167,6 @@ overrides:
   # Reached only through unifont > astro in the docs build, which pins an older
   # 8.x and has no release to bump to. Drop once astro depends on >=8.12.2.
   undici: ">=8.12.2 <9"
-  # Not a security pin: @astrojs/astro2tsx accepts `^1.7.1 || 2.0.0-beta.2 ||
-  # 2.0.0-beta.3` and pnpm takes the highest, pairing a 2.0 prerelease runtime
-  # with a stable @emnapi/core, which makes `astro check` die on
-  # `this.bridge.setLastError is not a function`. Hold the stable line; drop
-  # once astro2tsx stops offering the prereleases.
-  "@emnapi/runtime": "^1.11.3"
   uuid: ^14.0.2
 
 # The advisory lookup is the one request whose result is advisory rather than
