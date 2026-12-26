@@ -38,6 +38,7 @@ jobs:
       id-token: write
     uses: rxova/shared/.github/workflows/pages-deploy.yml@main
     with:
+      node-version: "26"
       # The app imports the workspace packages, which resolve to their dist —
       # so what ships is the built library, exactly as published.
       build-command: >-

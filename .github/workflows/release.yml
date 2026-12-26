@@ -1,7 +1,7 @@
 name: Release
 
 # Runs only after CI has gone green on main. CI already runs the full gate
-# (lint, types, build, tests on two Node versions, e2e, audit) on the exact
+# (lint, types, build, tests on three Node versions, e2e, audit) on the exact
 # commit being released, so re-running the whole suite here would just duplicate
 # it. Gating on CI's success gives the same guarantee — "a push to main cannot
 # publish something a PR would have been blocked on" — without paying twice.
@@ -40,3 +40,5 @@ jobs:
     # `pnpm run release` builds the published packages through Turbo, then
     # `changeset publish`; the demo and docs are not published.
     uses: rxova/shared/.github/workflows/changesets-release.yml@main
+    with:
+      node-version: "26"
