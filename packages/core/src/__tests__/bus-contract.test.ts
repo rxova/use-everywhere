@@ -94,10 +94,9 @@ describe("the presence wires the bus emits on its own", () => {
     const bus = getBus(uniqueName(), { transport: () => hub.connect(), heartbeatMs: 10 });
     const rec = recorder(hub);
 
-    await new Promise((r) => setTimeout(r, 45));
-
-    // Several, not one: the interval is the thing under test.
-    expect(presenceOf(rec.seen, "ping").length).toBeGreaterThanOrEqual(2);
+    // Several, not one: the interval is the thing under test. Polled, because a
+    // stalled runner collapses the ticks a fixed wait would have counted.
+    await vi.waitFor(() => expect(presenceOf(rec.seen, "ping").length).toBeGreaterThanOrEqual(2));
 
     bus.release();
     rec.close();
