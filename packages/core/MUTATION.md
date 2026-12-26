@@ -98,32 +98,30 @@ at the top, so pnpm resolved a pairing the runner did not support without a
 warning, and the job reported a number instead of failing. When this job goes red
 after a dependency bump, read the tests-per-mutant line before reading the diff.
 
-One thing the repaired run makes visible: StrykerJS 10 mutates more than 9.6 did.
+One thing the repaired run made visible: StrykerJS 10 mutates more than 9.6 did.
 On unchanged source, `channel.ts` went from 67 counted mutants to 89, `bus.ts`
 from 152 to 169 and `presence.ts` from 108 to 126 (`clock.ts` is untouched at 35).
-The new mutants are not killed, so those three modules now sit under the floor at
-85.39, 89.35 and 88.89 against an overall 90.48. Nothing rotted and no test got
-worse — the measurement got stricter, and the table below still reflects the 9.6
-mutant set.
+That put those three under the floor at 85.39, 89.35 and 88.89. Nothing had
+rotted; the measurement got stricter. Finding 10 below is what brought them back.
 
 ## Where it stands
 
 | Module                | Score     | Survivors |
 | --------------------- | --------- | --------- |
+| `bus.ts`              | 97.63     | 4         |
 | `clock.ts`            | 97.14     | 1         |
-| `leader.ts`           | 95.00     | 8         |
-| `wire.ts`             | 94.29     | 4         |
-| `shared-reducer.ts`   | 94.17     | 7         |
-| `channel.ts`          | 94.03     | 4         |
-| `leader-web-locks.ts` | 93.33     | 8         |
-| `bus.ts`              | 92.11     | 12        |
-| `shared-store.ts`     | 92.10     | 23        |
+| `wire.ts`             | 94.44     | 4         |
+| `presence.ts`         | 93.65     | 8         |
+| `leader.ts`           | 93.26     | 13        |
+| `schema.ts`           | 91.84     | 4         |
 | `serializer.ts`       | 91.84     | 4         |
-| `schema.ts`           | 91.67     | 4         |
-| `presence.ts`         | 90.74     | 10        |
-| **total**             | **93.03** | **85**    |
+| `shared-reducer.ts`   | 91.24     | 12        |
+| `channel.ts`          | 91.01     | 8         |
+| `leader-web-locks.ts` | 90.85     | 13        |
+| `shared-store.ts`     | 90.80     | 30        |
+| **total**             | **92.72** | **101**   |
 
-Started at 84.63 with 195 survivors. `presence.ts` is now the closest to the floor.
+Started at 84.63 with 195 survivors. `shared-store.ts` is now the closest to the floor.
 
 Two modules have already been below and come back. `leader-web-locks.ts` (88.33)
 and `shared-store.ts` (89.90) both failed the gate the run after 0.11.0 landed —
@@ -232,6 +230,18 @@ The rest are equivalent: a second `close()` is absorbed by the bus's own
 `released` guard, buffered commits at or below a snapshot are never read
 again, and an empty `strategy` falls through to the heartbeat election just
 as `auto` does without Web Locks.
+
+**10. Teardown was run by every test and checked by almost none.** StrykerJS 10
+deletes whole call statements, and most of the new survivors were lines in a
+`close()`. The `*-teardown.test.ts` files observe them from outside: the timers
+left running, the listeners removed, the transport closed. Two of the survivors
+were not teardown at all. A channel message an application names `bye` would
+have removed its sender from the roster, and metadata on a non-presence wire
+would have overwritten a peer's. The source handled both; no test said so.
+
+What is left in those `close()` methods is mostly redundant by design: the
+bus's `release()` drops the same listeners the engine just unsubscribed, so
+deleting either one alone changes nothing.
 
 ## Mutants deliberately left alive
 
