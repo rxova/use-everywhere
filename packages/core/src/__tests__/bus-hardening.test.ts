@@ -14,6 +14,7 @@ describe("getBus hardening", () => {
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain("heartbeatMs");
+    expect(String(warn.mock.calls[0]?.[0])).toContain("UE1004");
 
     first.release();
     second.release();
@@ -26,6 +27,7 @@ describe("getBus hardening", () => {
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain("kind");
+    expect(String(warn.mock.calls[0]?.[0])).toContain("UE1005");
 
     first.release();
     second.release();
