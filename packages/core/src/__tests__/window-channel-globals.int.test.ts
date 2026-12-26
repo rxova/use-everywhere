@@ -22,7 +22,7 @@ describe("window-channel global fallbacks (happy-dom)", () => {
     Reflect.deleteProperty(window, "opener");
   });
 
-  it("openWindow falls back to window.open and resolves relative URLs against location", () => {
+  it("openWindow falls back to window.open and resolves relative URLs against location", async () => {
     const { child } = fakeWindowPair(location.origin, location.origin);
     const openSpy = vi
       .spyOn(window, "open")
@@ -35,6 +35,9 @@ describe("window-channel global fallbacks (happy-dom)", () => {
     expect(new URL(openedUrl).searchParams.get(CID_PARAM)).toBeTruthy();
     expect(opened.window).toBe(child);
     opened.close();
+    // The close poller is still armed here. Left running, it can fire while the
+    // DOM environment is being torn down and fail the run from outside a test.
+    await opened.closed;
   });
 
   it("connectToOpener falls back to window.opener, location cid, and window.close", () => {
