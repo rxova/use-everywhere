@@ -120,13 +120,10 @@ describe("persisted state at a different schema version", () => {
         },
       },
     );
-    // Past the jittered snapshot window, which is how the restored tab hears
-    // the live tab's newer value.
-    await new Promise((r) => setTimeout(r, 80));
-
     // A minted [1, …] is a real write, but live data outranks a migration of
-    // stale disk — the live tab is on counter 2.
-    expect(restored.getSnapshot().derived).toBe("and again");
+    // stale disk — the live tab is on counter 2. Polled, because the restored tab
+    // hears it from a snapshot sent after a jittered delay.
+    await vi.waitFor(() => expect(restored.getSnapshot().derived).toBe("and again"));
 
     live.close();
     restored.close();

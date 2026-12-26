@@ -30,10 +30,12 @@ describe("what the heartbeat election puts on the wire", () => {
     const rec = recorder(hub);
     const leader = createLeader(uniqueName(), { ...FAST, transport: () => hub.connect() });
 
-    await new Promise((r) => setTimeout(r, 120));
-
+    // Polled, not slept: the first heartbeat is a timer armed by the claim, so on
+    // a stalled runner a fixed wait can expire between the two.
+    await vi.waitFor(() =>
+      expect(leaderWires(rec.seen, "heartbeat").length).toBeGreaterThanOrEqual(1),
+    );
     expect(leaderWires(rec.seen, "claim").length).toBeGreaterThanOrEqual(1);
-    expect(leaderWires(rec.seen, "heartbeat").length).toBeGreaterThanOrEqual(1);
     expect(leader.getSnapshot().isLeader).toBe(true);
 
     leader.close();
